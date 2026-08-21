@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "meal-planner-dev",
+      "runtimeExecutable": "C:\\Users\\topin\\Desktop\\GrowVibeProjects\\run-dev.cmd",
+      "runtimeArgs": [],
+      "port": 3000
+    }
+  ]
+}

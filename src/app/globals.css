@@ -1,0 +1,161 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: #f5f5f4;
+  color: #1c1917;
+}
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+form {
+  display: grid;
+  gap: 0.75rem;
+  background: white;
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+input,
+select {
+  padding: 0.5rem;
+  border: 1px solid #d6d3d1;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+button {
+  margin-top: 0.5rem;
+  padding: 0.6rem;
+  border: none;
+  border-radius: 6px;
+  background: #16a34a;
+  color: white;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #15803d;
+}
+
+.result {
+  margin-top: 1.5rem;
+  background: white;
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.result dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem 1rem;
+  margin: 0;
+}
+
+.result dt {
+  color: #57534e;
+}
+
+.result dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.warning {
+  color: #b45309;
+  font-size: 0.875rem;
+  margin-top: 0.75rem;
+}
+
+.error {
+  color: #b91c1c;
+  margin-top: 1rem;
+}
+
+.plan-controls {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e7e5e4;
+}
+
+.field-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.checkbox-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.checkbox input {
+  width: auto;
+}
+
+.plan-day,
+.shopping-category {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e7e5e4;
+}
+
+.plan-day:first-of-type,
+.shopping-category:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.plan-day h3,
+.shopping-category h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.plan-day ul,
+.shopping-category ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+
+.plan-day li {
+  margin-bottom: 0.2rem;
+}
+
+.day-totals {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: #57534e;
+}

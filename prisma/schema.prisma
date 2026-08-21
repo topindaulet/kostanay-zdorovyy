@@ -1,0 +1,197 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Sex {
+  MALE
+  FEMALE
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  HIGH
+}
+
+enum MealSlot {
+  BREAKFAST
+  LUNCH
+  DINNER
+  SNACK_1
+  SNACK_2
+}
+
+enum MealPlanStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  sex       Sex
+  age       Int
+  heightCm  Float
+  activityLevel ActivityLevel
+  createdAt DateTime @default(now())
+
+  goal          Goal?
+  weightLogs    WeightLog[]
+  mealPlanWeeks MealPlanWeek[]
+  substitutionPreferences UserSubstitutionPreference[]
+}
+
+model Goal {
+  id                  String   @id @default(cuid())
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId              String   @unique
+  startWeightKg       Float
+  targetWeightKg      Float
+  weeklyRateKg        Float
+  allergies           String[]
+  dietaryRestrictions String[]
+  blacklistedProducts String[]
+  updatedAt           DateTime @updatedAt
+}
+
+model WeightLog {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  date      DateTime
+  weightKg  Float
+
+  @@unique([userId, date])
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  purchaseCategory String
+  caloriesPer100 Float
+  proteinPer100  Float
+  fatPer100      Float
+  carbsPer100    Float
+
+  recipeIngredients      RecipeIngredient[]
+  substitutionsFrom       ProductSubstitution[] @relation("SubstitutionOriginal")
+  substitutionsTo         ProductSubstitution[] @relation("SubstitutionReplacement")
+  shoppingListItems      ShoppingListItem[]
+}
+
+model ProductSubstitution {
+  id                  String  @id @default(cuid())
+  originalProduct     Product @relation("SubstitutionOriginal", fields: [originalProductId], references: [id])
+  originalProductId   String
+  replacementProduct  Product @relation("SubstitutionReplacement", fields: [replacementProductId], references: [id])
+  replacementProductId String
+  portionRatio        Float // grams of replacement per gram of original, for equal nutritional value
+
+  @@unique([originalProductId, replacementProductId])
+}
+
+model UserSubstitutionPreference {
+  id                   String   @id @default(cuid())
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId               String
+  substitution         ProductSubstitution @relation(fields: [substitutionId], references: [id])
+  substitutionId       String
+  timesUsed            Int      @default(1)
+
+  @@unique([userId, substitutionId])
+}
+
+model Recipe {
+  id          String   @id @default(cuid())
+  name        String
+  slot        MealSlot
+  cuisineTags String[]
+  dietTags    String[]
+  prepTimeMinutes Int
+  caloriesPerServing Float
+  proteinPerServing  Float
+  fatPerServing      Float
+  carbsPerServing    Float
+
+  ingredients RecipeIngredient[]
+  mealPlanMeals MealPlanMeal[]
+}
+
+model RecipeIngredient {
+  id        String  @id @default(cuid())
+  recipe    Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  recipeId  String
+  product   Product @relation(fields: [productId], references: [id])
+  productId String
+  quantity  Float
+  unit      String
+}
+
+model MealPlanWeek {
+  id               String          @id @default(cuid())
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           String
+  weekStartDate    DateTime
+  targetCalories   Float
+  targetProteinG   Float
+  targetFatG       Float
+  targetCarbsG     Float
+  status           MealPlanStatus  @default(DRAFT)
+
+  days         MealPlanDay[]
+  shoppingList ShoppingList?
+
+  @@unique([userId, weekStartDate])
+}
+
+model MealPlanDay {
+  id             String       @id @default(cuid())
+  week           MealPlanWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  weekId         String
+  dayOfWeek      Int // 0-6
+
+  meals MealPlanMeal[]
+
+  @@unique([weekId, dayOfWeek])
+}
+
+model MealPlanMeal {
+  id       String      @id @default(cuid())
+  day      MealPlanDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  dayId    String
+  slot     MealSlot
+  recipe   Recipe      @relation(fields: [recipeId], references: [id])
+  recipeId String
+  servings Float        @default(1)
+
+  @@unique([dayId, slot])
+}
+
+model ShoppingList {
+  id     String       @id @default(cuid())
+  week   MealPlanWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  weekId String       @unique
+
+  items ShoppingListItem[]
+}
+
+model ShoppingListItem {
+  id             String       @id @default(cuid())
+  shoppingList   ShoppingList @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
+  shoppingListId String
+  product        Product      @relation(fields: [productId], references: [id])
+  productId      String
+  quantity       Float
+  unit           String
+  category       String
+  alreadyAtHome  Boolean      @default(false)
+
+  @@unique([shoppingListId, productId])
+}
