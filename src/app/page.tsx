@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import type { ActivityLevel, CalorieCalculationResult, Sex } from '@/lib/calorieEngine';
+import { calculateWeeklyTargets, InfeasibleTargetError, type ActivityLevel, type CalorieCalculationResult, type Sex } from '@/lib/calorieEngine';
+import { generateWeekPlan, InfeasiblePlanError } from '@/lib/mealPlanGenerator';
 import { RECIPES_BY_ID } from '@/lib/nutritionData';
 import type { AllergenTag, MealSlot, WeekPlan } from '@/lib/nutritionTypes';
 import type { ShoppingList } from '@/lib/shoppingListGenerator';
-import { formatGrams } from '@/lib/shoppingListGenerator';
+import { formatGrams, generateShoppingList } from '@/lib/shoppingListGenerator';
 
 const ACTIVITY_LABELS: Record<ActivityLevel, string> = {
   sedentary: 'Малоподвижный',
@@ -49,7 +50,7 @@ export default function Home() {
   const [planError, setPlanError] = useState<string | null>(null);
   const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
     setResult(null);
@@ -58,64 +59,43 @@ export default function Home() {
     setIsSubmitting(true);
 
     const formData = new FormData(event.currentTarget);
-    const body = {
-      sex: formData.get('sex') as Sex,
-      age: Number(formData.get('age')),
-      heightCm: Number(formData.get('heightCm')),
-      weightKg: Number(formData.get('weightKg')),
-      activityLevel: formData.get('activityLevel') as ActivityLevel,
-      targetWeightKg: Number(formData.get('targetWeightKg')),
-      weeklyRateKg: Number(formData.get('weeklyRateKg')),
-    };
-
     try {
-      const response = await fetch('/api/calculate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setError(data.error ?? 'Не удалось рассчитать план.');
-      } else {
-        setResult(data);
-      }
-    } catch {
-      setError('Не удалось связаться с сервером.');
+      const calculated = calculateWeeklyTargets(
+        {
+          sex: formData.get('sex') as Sex,
+          age: Number(formData.get('age')),
+          heightCm: Number(formData.get('heightCm')),
+          weightKg: Number(formData.get('weightKg')),
+          activityLevel: formData.get('activityLevel') as ActivityLevel,
+        },
+        {
+          targetWeightKg: Number(formData.get('targetWeightKg')),
+          weeklyRateKg: Number(formData.get('weeklyRateKg')),
+        }
+      );
+      setResult(calculated);
+    } catch (err) {
+      setError(err instanceof InfeasibleTargetError ? err.message : 'Не удалось рассчитать план.');
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  async function handleGeneratePlan() {
+  function handleGeneratePlan() {
     if (!result) return;
     setPlanError(null);
     setPlan(null);
     setIsGeneratingPlan(true);
 
     try {
-      const response = await fetch('/api/plan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          target: {
-            kcal: result.calories,
-            proteinG: result.proteinG,
-            fatG: result.fatG,
-            carbsG: result.carbsG,
-          },
-          allergies,
-          dietaryRestrictions: vegetarian ? ['vegetarian'] : [],
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        setPlanError(data.error ?? 'Не удалось сгенерировать план.');
-      } else {
-        setPlan(data);
-      }
-    } catch {
-      setPlanError('Не удалось связаться с сервером.');
+      const week = generateWeekPlan(
+        { kcal: result.calories, proteinG: result.proteinG, fatG: result.fatG, carbsG: result.carbsG },
+        { allergies, dietaryRestrictions: vegetarian ? ['vegetarian'] : [], blacklistedProductIds: [] }
+      );
+      const shoppingList = generateShoppingList(week);
+      setPlan({ week, shoppingList });
+    } catch (err) {
+      setPlanError(err instanceof InfeasiblePlanError ? err.message : 'Не удалось сгенерировать план.');
     } finally {
       setIsGeneratingPlan(false);
     }
